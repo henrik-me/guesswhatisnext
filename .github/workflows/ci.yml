@@ -10,9 +10,10 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
+  # This repository-controlled classifier optimizes workload only. Required
+  # reviews and external policy checks remain the boundary for untrusted PRs.
   changes:
     name: Classify PR changes
     runs-on: ubuntu-latest
@@ -20,27 +21,19 @@ jobs:
       relevant: ${{ steps.paths.outputs.relevant }}
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          fetch-depth: 0
 
       - name: Classify changed paths
         id: paths
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
-        with:
-          script: |
-            const { hasCiRelevantChanges } = require('./scripts/classify-ci-paths.js');
-            const files = await github.paginate(github.rest.pulls.listFiles, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.issue.number,
-              per_page: 100,
-            });
-            const relevant = hasCiRelevantChanges(files.map(file => file.filename));
-            core.info(`${files.length} changed file(s); full checks required: ${relevant}`);
-            core.setOutput('relevant', String(relevant));
+        # --no-renames exposes both the deleted and added paths for a move, so
+        # moving code into an ignored docs path still runs the full checks.
+        run: node scripts/classify-ci-paths.js "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
 
   lint:
     name: Lint
     needs: changes
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Fail closed when classification fails
@@ -70,7 +63,7 @@ jobs:
   test:
     name: Test
     needs: changes
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Fail closed when classification fails
@@ -121,7 +114,7 @@ jobs:
   e2e:
     name: E2E
     needs: changes
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Fail closed when classification fails
