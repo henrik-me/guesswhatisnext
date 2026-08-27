@@ -105,7 +105,7 @@ Tests **must pass** before any merge to `main`. The **full validation suite** is
 npm run lint && npm test && npm run test:e2e
 ```
 
-All three must pass. CI runs the same checks for PRs that change application code; docs-only changes may be skipped.
+All three required contexts are emitted for every PR. CI runs the full checks for relevant code/configuration paths and fast successful no-op jobs for docs-only changes.
 
 ### Test Data Management
 - Tests use an **isolated temp-directory SQLite database** via `GWN_DB_PATH` — never the real `data/game.db`

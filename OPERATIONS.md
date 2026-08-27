@@ -147,7 +147,7 @@ The bad version is technically true but operationally useless: it tells the user
 - **PRs are squash-merged** into `main` — the many granular feature-branch commits collapse into one clean commit on main. The squash commit message summarizes the overall change.
 - Branch protection rules on `main`:
   - Require PR with review before merging
-  - Require CI status checks to pass (`lint`, `test`, `e2e`) — CI uses `paths-ignore` for docs-only PRs
+  - Require CI status checks to pass (`Lint`, `Test`, `E2E`) — each context always emits; docs-only PRs use fast successful no-op jobs
 
   - No force pushes
   - No direct commits (except WORKBOARD.md and clickstop plan files by orchestrating agents)
